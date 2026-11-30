@@ -1,0 +1,127 @@
+<?php
+
+namespace Database\Seeders;
+
+use App\Models\GameMatch;
+use App\Models\Player;
+use App\Models\Sport;
+use App\Models\Team;
+use App\Models\User;
+use Illuminate\Database\Seeder;
+
+/**
+ * Demo data for the first-implementation demonstration.
+ * All demo accounts use the password: Password123
+ */
+class DatabaseSeeder extends Seeder
+{
+    public function run(): void
+    {
+        $admin = User::create([
+            'name' => 'Mona Admin', 'email' => 'admin@club.test', 'password' => 'Password123',
+            'role' => 'admin', 'is_active' => true,
+        ]);
+        $coach = User::create([
+            'name' => 'Karim Coach', 'email' => 'coach@club.test', 'password' => 'Password123',
+            'role' => 'coach', 'is_active' => true,
+        ]);
+        $coach2 = User::create([
+            'name' => 'Yara Coach', 'email' => 'coach2@club.test', 'password' => 'Password123',
+            'role' => 'coach', 'is_active' => true,
+        ]);
+        User::create([
+            'name' => 'Omar Staff', 'email' => 'staff@club.test', 'password' => 'Password123',
+            'role' => 'staff', 'modules' => ['players', 'teams', 'matches'], 'is_active' => true,
+        ]);
+        User::create([
+            'name' => 'Laila Reception', 'email' => 'reception@club.test', 'password' => 'Password123',
+            'role' => 'staff', 'modules' => [], 'is_active' => true,
+        ]);
+        User::create([
+            'name' => 'Old Account', 'email' => 'inactive@club.test', 'password' => 'Password123',
+            'role' => 'coach', 'is_active' => false,
+        ]);
+
+        $sports = [];
+        foreach (['Football', 'Basketball', 'Volleyball', 'Handball'] as $name) {
+            $sports[$name] = Sport::create(['name' => $name, 'is_active' => true]);
+        }
+
+        $fbU17 = Team::create(['sport_id' => $sports['Football']->id, 'name' => 'Football U17', 'category' => 'Boys U17']);
+        $fbSenior = Team::create(['sport_id' => $sports['Football']->id, 'name' => 'Football First Team', 'category' => 'Men Senior']);
+        $bbU19 = Team::create(['sport_id' => $sports['Basketball']->id, 'name' => 'Basketball U19', 'category' => 'Girls U19']);
+        $vbSenior = Team::create(['sport_id' => $sports['Volleyball']->id, 'name' => 'Volleyball Senior', 'category' => 'Women Senior']);
+
+        $fbU17->coaches()->attach($coach->id);
+        $fbSenior->coaches()->attach($coach->id);
+        $bbU19->coaches()->attach($coach2->id);
+        $vbSenior->coaches()->attach($coach2->id);
+
+        $roster = [
+            [$fbU17, 'FB-001', 'Youssef Hassan', '2009-03-14', 'Goalkeeper', 'Available'],
+            [$fbU17, 'FB-002', 'Ahmed Mostafa', '2009-07-02', 'Defender', 'Available'],
+            [$fbU17, 'FB-003', 'Omar Khaled', '2009-11-21', 'Defender', 'Available'],
+            [$fbU17, 'FB-004', 'Mohamed Tarek', '2010-01-09', 'Midfielder', 'Injured'],
+            [$fbU17, 'FB-005', 'Ali Samir', '2009-05-30', 'Midfielder', 'Available'],
+            [$fbU17, 'FB-006', 'Hamza Adel', '2009-09-17', 'Forward', 'Available'],
+            [$fbU17, 'FB-007', 'Seif Ibrahim', '2010-02-25', 'Forward', 'Suspended'],
+            [$fbSenior, 'FB-101', 'Mahmoud Fathy', '1998-04-11', 'Goalkeeper', 'Available'],
+            [$fbSenior, 'FB-102', 'Karim Nabil', '1999-08-19', 'Defender', 'Available'],
+            [$fbSenior, 'FB-103', 'Hassan Eid', '2001-12-03', 'Midfielder', 'Available'],
+            [$fbSenior, 'FB-104', 'Mostafa Gamal', '2000-06-27', 'Forward', 'Available'],
+            [$bbU19, 'BB-001', 'Salma Ashraf', '2007-03-08', 'Point Guard', 'Available'],
+            [$bbU19, 'BB-002', 'Nour Hany', '2007-10-15', 'Shooting Guard', 'Available'],
+            [$bbU19, 'BB-003', 'Farida Sherif', '2008-01-22', 'Center', 'Unavailable'],
+            [$bbU19, 'BB-004', 'Malak Wael', '2007-06-05', 'Forward', 'Available'],
+            [$vbSenior, 'VB-001', 'Habiba Magdy', '2000-02-14', 'Setter', 'Available'],
+            [$vbSenior, 'VB-002', 'Jana Emad', '2001-09-30', 'Libero', 'Available'],
+            [$vbSenior, 'VB-003', 'Mariam Fouad', '1999-11-11', 'Outside Hitter', 'Available'],
+        ];
+
+        foreach ($roster as [$team, $code, $name, $dob, $position, $status]) {
+            Player::create([
+                'player_code' => $code, 'full_name' => $name, 'date_of_birth' => $dob,
+                'sport_id' => $team->sport_id, 'team_id' => $team->id, 'position' => $position,
+                'availability_status' => $status, 'created_by' => $admin->id, 'updated_by' => $admin->id,
+            ]);
+        }
+
+        $day = fn (int $offset) => now()->addDays($offset)->toDateString();
+
+        // Played but no result yet: ready for the UC-11 demo.
+        GameMatch::create([
+            'sport_id' => $fbU17->sport_id, 'team_id' => $fbU17->id, 'opponent_name' => 'Al Ahly U17',
+            'match_date' => $day(-2), 'match_time' => '17:00:00', 'venue' => 'Club Main Pitch',
+            'home_away' => 'home', 'status' => 'Scheduled', 'created_by' => $admin->id,
+        ]);
+        // Already completed, with a result.
+        $done = GameMatch::create([
+            'sport_id' => $fbU17->sport_id, 'team_id' => $fbU17->id, 'opponent_name' => 'Zamalek U17',
+            'match_date' => $day(-9), 'match_time' => '16:00:00', 'venue' => 'Zamalek Stadium',
+            'home_away' => 'away', 'status' => 'Completed', 'team_score' => 2, 'opponent_score' => 1,
+            'result_recorded_by' => $coach->id, 'result_recorded_at' => now()->subDays(9), 'created_by' => $admin->id,
+        ]);
+        $done->participants()->sync(Player::where('team_id', $fbU17->id)->where('availability_status', 'Available')->pluck('id'));
+        // Upcoming (result entry is blocked: UC-11 E1).
+        GameMatch::create([
+            'sport_id' => $fbU17->sport_id, 'team_id' => $fbU17->id, 'opponent_name' => 'Pyramids U17',
+            'match_date' => $day(5), 'match_time' => '18:30:00', 'venue' => 'Club Main Pitch',
+            'home_away' => 'home', 'status' => 'Scheduled', 'created_by' => $admin->id,
+        ]);
+        GameMatch::create([
+            'sport_id' => $fbSenior->sport_id, 'team_id' => $fbSenior->id, 'opponent_name' => 'ENPPI',
+            'match_date' => $day(3), 'match_time' => '20:00:00', 'venue' => null,
+            'home_away' => 'away', 'status' => 'Scheduled', 'created_by' => $admin->id,
+        ]);
+        GameMatch::create([
+            'sport_id' => $bbU19->sport_id, 'team_id' => $bbU19->id, 'opponent_name' => 'Heliopolis U19',
+            'match_date' => $day(-1), 'match_time' => '19:00:00', 'venue' => 'Indoor Hall',
+            'home_away' => 'home', 'status' => 'Scheduled', 'created_by' => $admin->id,
+        ]);
+        GameMatch::create([
+            'sport_id' => $vbSenior->sport_id, 'team_id' => $vbSenior->id, 'opponent_name' => 'Sporting Club',
+            'match_date' => $day(7), 'match_time' => '17:30:00', 'venue' => 'Indoor Hall',
+            'home_away' => 'home', 'status' => 'Scheduled', 'created_by' => $admin->id,
+        ]);
+    }
+}
