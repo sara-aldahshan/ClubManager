@@ -1,4 +1,4 @@
-# ClubManager
+# ClubManager System
 
 A web system for managing a multi-sport club: sports departments, teams, players, and matches.
 CSE 321 – Software Engineering, Egypt University of Informatics.
